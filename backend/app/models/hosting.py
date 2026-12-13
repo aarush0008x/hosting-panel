@@ -6,7 +6,7 @@ import uuid
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, SoftDeleteMixin, TimestampMixin, UUIDPrimaryKeyMixin
+from app.models.base import Base, JSONType, SoftDeleteMixin, TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class Reseller(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
@@ -220,3 +220,59 @@ class BackupSchedule(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     retention_count: Mapped[int] = mapped_column(Integer, default=7, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PhpIniConfig(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "php_ini_configs"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    website_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("websites.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    php_version: Mapped[str] = mapped_column(String(16), default="8.3", nullable=False)
+    directives_json: Mapped[dict] = mapped_column("directives", JSONType, default=dict, nullable=False)
+
+
+class CronJob(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "cron_jobs"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    website_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("websites.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    schedule_expr: Mapped[str] = mapped_column(String(64), nullable=False)
+    script_path: Mapped[str] = mapped_column(String(255), nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class InstalledApp(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "installed_apps"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    website_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("websites.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    app_slug: Mapped[str] = mapped_column(String(64), nullable=False)
+    version: Mapped[str] = mapped_column(String(64), default="custom", nullable=False)
+    install_path: Mapped[str] = mapped_column(String(255), default="", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="installed", nullable=False)
+
+
+class WhmcsIntegration(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "whmcs_integrations"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    api_token_hash: Mapped[str] = mapped_column(String(128), unique=True, index=True, nullable=False)
+    api_token_prefix: Mapped[str] = mapped_column(String(24), nullable=False)
+    whmcs_url: Mapped[str] = mapped_column(String(255), default="", nullable=False)
+    whmcs_identifier: Mapped[str] = mapped_column(String(128), default="", nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

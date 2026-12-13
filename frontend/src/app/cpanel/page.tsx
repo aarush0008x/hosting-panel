@@ -6,6 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Archive,
   ArrowUpRight,
+  Boxes,
+  Clock,
   CreditCard,
   Database,
   FolderOpen,
@@ -16,6 +18,7 @@ import {
   Network,
   Plus,
   Settings,
+  Sliders,
 } from "lucide-react";
 import { useAuth } from "@/components/providers";
 import {
@@ -34,10 +37,13 @@ import type { DashboardOverviewResponse, WebsiteItem } from "@/types/api";
 
 const TOOL_GROUPS = [
   {
-    title: "Files & Websites",
+    title: "Files, Apps & PHP",
     items: [
       { href: "/dashboard/files", label: "File Manager", desc: "Browse, upload, edit & manage permissions", icon: FolderOpen },
+      { href: "/dashboard/apps", label: "App & WHMCS Installer", desc: "Install WHMCS zip or PHP starter apps", icon: Boxes },
+      { href: "/dashboard/php-ini", label: "MultiPHP INI Editor", desc: "memory_limit, upload size & PHP version", icon: Sliders },
       { href: "/dashboard/hosting", label: "Websites & Domains", desc: "Domains, PHP versions & Nginx vhosts", icon: Globe },
+      { href: "/dashboard/cron", label: "Cron Jobs", desc: "Schedule recurring PHP automation tasks", icon: Clock },
       { href: "/dashboard/backups", label: "Backups", desc: "Create SHA-256 archives & restore files", icon: Archive },
     ],
   },

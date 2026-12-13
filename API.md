@@ -23,6 +23,10 @@ All authenticated state-changing endpoints (`POST`, `PATCH`, `PUT`, `DELETE`) re
 - `GET/POST /api/v1/hosting/packages`, `GET/POST /api/v1/hosting/accounts`, `PATCH /api/v1/hosting/accounts/{id}/status`
 - `GET/POST /api/v1/hosting/websites`, `PATCH /api/v1/hosting/websites/{id}`, `GET/POST /api/v1/domains`
 - `/api/v1/files/{website_id}/list|read|write|upload|download|mkdir|rename|entry` (jailed to `HOSTING_ROOT/<org>/<site>/public_html`)
+- `GET/PUT /api/v1/php-ini/{website_id}` — MultiPHP INI Editor (writes `.user.ini` and renders PHP-FPM directives)
+- `GET/POST/DELETE /api/v1/cron` — Website Cron Jobs (validated 5-field schedules and relative script paths)
+- `GET /api/v1/apps`, `POST /api/v1/apps/install`, `POST /api/v1/apps/install-zip` — App & licensed WHMCS zip package installer (zip-slip protected)
+- `GET/POST /api/v1/whmcs/config`, `GET /api/v1/whmcs/module-download`, `POST /api/v1/whmcs/provision` — WHMCS server module integration (`X-WHMCS-Token`)
 
 ## Phase 4 — Databases & DNS
 - `GET/POST /api/v1/databases`, `DELETE /api/v1/databases/{id}`, `GET/POST /api/v1/databases/users`

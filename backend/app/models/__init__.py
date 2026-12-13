@@ -16,6 +16,7 @@ from app.models.commercial import (
 from app.models.hosting import (
     Backup,
     BackupSchedule,
+    CronJob,
     Customer,
     Database,
     DatabaseUser,
@@ -26,9 +27,12 @@ from app.models.hosting import (
     EmailForwarder,
     HostingAccount,
     HostingPackage,
+    InstalledApp,
+    PhpIniConfig,
     Reseller,
     SslCertificate,
     Website,
+    WhmcsIntegration,
 )
 from app.models.infrastructure import (
     BackgroundJob,
@@ -51,6 +55,7 @@ __all__ = [
     "BackupSchedule",
     "Base",
     "BillingPlan",
+    "CronJob",
     "Customer",
     "Database",
     "DatabaseUser",
@@ -62,6 +67,7 @@ __all__ = [
     "EmailForwarder",
     "HostingAccount",
     "HostingPackage",
+    "InstalledApp",
     "Invoice",
     "License",
     "LicenseActivation",
@@ -70,6 +76,7 @@ __all__ = [
     "OrganizationMember",
     "Payment",
     "Permission",
+    "PhpIniConfig",
     "Refund",
     "Reseller",
     "Role",
@@ -84,4 +91,5 @@ __all__ = [
     "SupportTicket",
     "User",
     "Website",
+    "WhmcsIntegration",
 ]

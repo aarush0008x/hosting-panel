@@ -9,8 +9,10 @@ import {
   Globe,
   KeyRound,
   LifeBuoy,
+  Plug,
   Server,
   ShieldCheck,
+  Sliders,
   Store,
   UserCheck,
   Users,
@@ -35,13 +37,15 @@ const WHM_SECTIONS = [
     items: [
       { href: "/dashboard/servers", label: "Server Inventory", desc: "Register servers, enrollment tokens & live telemetry", icon: Server, perm: "servers:read" },
       { href: "/dashboard/hosting", label: "Packages & Hosting Accounts", desc: "Quota packages, accounts & vhost configs", icon: Globe, perm: "hosting:read" },
+      { href: "/dashboard/php-ini", label: "MultiPHP INI Editor", desc: "Edit per-website PHP INI & FPM directives", icon: Sliders, perm: "hosting:manage" },
     ],
   },
   {
-    title: "Account & Reseller Functions",
+    title: "Account, Reseller & WHMCS Functions",
     items: [
       { href: "/dashboard/customers", label: "Customer Accounts", desc: "Create, suspend, and activate customer tenants", icon: UserCheck, perm: "customers:manage" },
       { href: "/dashboard/resellers", label: "Reseller Center", desc: "Manage reseller allocations & disk quotas", icon: Store, perm: "resellers:manage" },
+      { href: "/dashboard/whmcs", label: "WHMCS Integration", desc: "API tokens & WHMCS server module download", icon: Plug, perm: "resellers:manage" },
     ],
   },
   {
