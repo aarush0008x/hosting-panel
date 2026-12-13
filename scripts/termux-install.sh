@@ -8,7 +8,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 echo "[1/6] Updating Termux packages..."
-pkg update -y
+if ! pkg update -y; then
+  echo ""
+  echo "Termux mirror update failed (mirror sync in progress or unreachable)."
+  echo "Run: termux-change-repo  (select Cloudflare CDN / another mirror), then re-run this script."
+  exit 1
+fi
 pkg upgrade -y
 
 echo "[2/6] Installing runtime and build dependencies..."
@@ -29,6 +34,9 @@ pkg install -y \
   tmux \
   termux-services || true
 
+# Reuse prebuilt Termux Python cryptography if packaged by the repo
+pkg install -y python-cryptography || true
+
 echo "[3/6] Initializing PostgreSQL data directory (if not already initialized)..."
 PGDATA="${PREFIX}/var/lib/postgresql"
 if [ ! -d "${PGDATA}" ] || [ -z "$(ls -A "${PGDATA}" 2>/dev/null || true)" ]; then
@@ -39,11 +47,16 @@ fi
 echo "[4/6] Setting up Python backend virtual environment..."
 cd "${PROJECT_ROOT}/backend"
 if [ ! -d ".venv" ]; then
-  python -m venv .venv
+  python -m venv --system-site-packages .venv
 fi
 source .venv/bin/activate
 pip install --upgrade pip
-pip install -r requirements.txt
+
+# Android/Termux uses Bionic libc: strip Linux glibc-only psycopg[binary] extra and dev-only ruff
+TMP_REQS="$(mktemp)"
+sed -e 's/^psycopg\[binary\]/psycopg/' -e '/^ruff==/d' requirements.txt > "${TMP_REQS}"
+pip install -r "${TMP_REQS}"
+rm -f "${TMP_REQS}"
 
 echo "[5/6] Preparing .env if missing..."
 cd "${PROJECT_ROOT}"
