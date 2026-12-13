@@ -21,6 +21,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+from app.core.config import get_settings  # noqa: E402
 from app.core.rate_limit import rate_limiter  # noqa: E402
 from app.db.seed import seed_rbac  # noqa: E402
 from app.db.session import get_db  # noqa: E402
@@ -30,6 +31,15 @@ from app.models import Base  # noqa: E402
 
 @pytest.fixture()
 def db_session(tmp_path: Path) -> Generator[Session, None, None]:
+    settings = get_settings()
+    settings.HOSTING_ROOT = str(tmp_path / "hosting")
+    settings.BACKUP_ROOT = str(tmp_path / "backups")
+    settings.KEYS_ROOT = str(tmp_path / "keys")
+    settings.LICENSE_PRIVATE_KEY_PATH = str(tmp_path / "keys" / "license_ed25519.pem")
+    settings.LICENSE_PUBLIC_KEY_PATH = str(tmp_path / "keys" / "license_ed25519.pub")
+    settings.STRIPE_WEBHOOK_SECRET = "whsec_test_secret_for_signature_checks"
+    settings.ensure_local_dirs()
+
     db_file = tmp_path / "test.db"
     engine = create_engine(f"sqlite:///{db_file}", connect_args={"check_same_thread": False})
     TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)

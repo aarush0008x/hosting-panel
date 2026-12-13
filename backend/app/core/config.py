@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     # Configurable neutral product identity (UNDECIDED final brand)
     APP_NAME: str = "Hosting Panel"
     APP_TAGLINE: str = "Multi-Server Hosting Control Plane"
-    APP_VERSION: str = "0.1.0"
+    APP_VERSION: str = "0.2.0"
     APP_ENV: Literal["development", "staging", "production", "test"] = "development"
     SUPPORT_EMAIL: str = "support@example.invalid"
 
@@ -37,6 +37,35 @@ class Settings(BaseSettings):
     # Database
     DATABASE_URL: str = "sqlite:///./var/panel_dev.db"
 
+    # Sandboxed Storage Paths
+    HOSTING_ROOT: str = "./var/hosting"
+    BACKUP_ROOT: str = "./var/backups"
+    KEYS_ROOT: str = "./var/keys"
+
+    # Agent Protocol
+    AGENT_ENROLLMENT_TTL_MINUTES: int = 15
+    AGENT_HEARTBEAT_TIMEOUT_SECONDS: int = 180
+    AGENT_REPLAY_WINDOW_SECONDS: int = 300
+
+    # External Infrastructure Integrations (optional; empty = unconfigured)
+    MYSQL_HOST: str = ""
+    MYSQL_PORT: int = 3306
+    MYSQL_ADMIN_USER: str = ""
+    MYSQL_ADMIN_PASSWORD: str = ""
+
+    ACME_EMAIL: str = ""
+    ACME_WEBROOT: str = ""
+    ACME_STAGING: bool = True
+
+    # Billing & Licensing
+    STRIPE_SECRET_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
+    PAYMENT_WEBHOOK_SECRET: str = ""
+    DEFAULT_TAX_RATE_PERCENT: float = 0.0
+    LICENSE_PRIVATE_KEY_PATH: str = "./var/keys/license_ed25519.pem"
+    LICENSE_PUBLIC_KEY_PATH: str = "./var/keys/license_ed25519.pub"
+    LICENSE_GRACE_PERIOD_HOURS: int = 72
+
     # Redis & Celery
     REDIS_URL: str = "redis://127.0.0.1:6379/0"
     CELERY_BROKER_URL: str = "redis://127.0.0.1:6379/1"
@@ -50,7 +79,7 @@ class Settings(BaseSettings):
     # Auth & Rate limiting
     LOGIN_MAX_ATTEMPTS: int = 5
     LOGIN_LOCKOUT_MINUTES: int = 15
-    RATE_LIMIT_REQUESTS_PER_MINUTE: int = 120
+    RATE_LIMIT_REQUESTS_PER_MINUTE: int = 240
     AUTH_RATE_LIMIT_PER_MINUTE: int = 30
 
     # Logging
@@ -77,6 +106,8 @@ class Settings(BaseSettings):
             db_path = self.DATABASE_URL.split(":///", 1)[1]
             if db_path and db_path != ":memory:":
                 Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+        for attr in ("HOSTING_ROOT", "BACKUP_ROOT", "KEYS_ROOT"):
+            Path(getattr(self, attr)).mkdir(parents=True, exist_ok=True)
 
 
 @lru_cache

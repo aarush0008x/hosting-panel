@@ -172,8 +172,23 @@ class EmailAccount(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
         Uuid(as_uuid=True), ForeignKey("domains.id", ondelete="CASCADE"), nullable=False, index=True
     )
     address: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     quota_mb: Mapped[int] = mapped_column(Integer, default=1024, nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="active", nullable=False)
+
+
+class EmailForwarder(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "email_forwarders"
+    __table_args__ = (UniqueConstraint("organization_id", "source_address", "destination_address", name="uq_forwarder"),)
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    domain_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("domains.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    source_address: Mapped[str] = mapped_column(String(255), nullable=False)
+    destination_address: Mapped[str] = mapped_column(String(255), nullable=False)
 
 
 class Backup(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
@@ -188,4 +203,20 @@ class Backup(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     backup_type: Mapped[str] = mapped_column(String(32), default="full", nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
     storage_uri: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    checksum_sha256: Mapped[str | None] = mapped_column(String(128), nullable=True)
     size_bytes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+
+class BackupSchedule(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "backup_schedules"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    hosting_account_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("hosting_accounts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    frequency: Mapped[str] = mapped_column(String(32), default="daily", nullable=False)  # daily | weekly | monthly
+    retention_count: Mapped[int] = mapped_column(Integer, default=7, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
