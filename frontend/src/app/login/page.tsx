@@ -38,7 +38,7 @@ export default function LoginPage() {
   const onSubmit = async (values: LoginFormValues) => {
     setServerError(null);
     try {
-      await apiRequest<AuthActionResponse>("/auth/login", {
+      const res = await apiRequest<AuthActionResponse>("/auth/login", {
         method: "POST",
         skipCsrf: true,
         body: JSON.stringify({
@@ -49,7 +49,7 @@ export default function LoginPage() {
       });
       await refreshAuth();
       notify("Signed in successfully", "success");
-      router.push("/dashboard");
+      router.push(res.active_organization.role_slug === "customer" ? "/cpanel" : "/whm");
     } catch (err) {
       if (err instanceof ApiError && err.code === "mfa_required") {
         setMfaRequired(true);

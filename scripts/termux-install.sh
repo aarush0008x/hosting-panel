@@ -36,8 +36,8 @@ pkg install -y \
   tmux \
   termux-services || true
 
-# Install prebuilt Termux Python packages when available to avoid slow source builds on phone
-for pkg_name in python-cryptography python-argon2-cffi python-pydantic-core python-pyyaml; do
+# Install Termux-patched native Python packages so ABI3 extensions link cleanly against Termux libpython
+for pkg_name in python-cryptography python-cffi python-argon2-cffi python-pydantic-core python-pydantic python-pyyaml; do
   pkg install -y "${pkg_name}" || true
 done
 
@@ -56,17 +56,32 @@ fi
 source .venv/bin/activate
 pip install --upgrade pip setuptools wheel
 
-# Android/Termux uses Bionic libc:
-# - replace psycopg[binary] with pure psycopg (no manylinux binary wheel on Android)
-# - replace uvicorn[standard] with uvicorn (avoids compiling uvloop/httptools/watchfiles)
-# - skip dev-only ruff linter on phone
+# Remove any pip-built cryptography inside .venv that can shadow Termux's patched python-cryptography
+# (prevents Android dlopen symbol errors like `cannot locate symbol "PyLong_Type"`)
+if python -c "import sys; sys.path = [p for p in sys.path if '.venv' not in p]; import cryptography" 2>/dev/null; then
+  pip uninstall -y cryptography >/dev/null 2>&1 || true
+fi
+
 TMP_REQS="$(mktemp)"
 sed -e 's/^psycopg\[binary\]/psycopg/' \
     -e 's/^uvicorn\[standard\]/uvicorn/' \
     -e '/^ruff==/d' \
     requirements.txt > "${TMP_REQS}"
+
+# Skip reinstalling packages already provided cleanly by Termux system-site-packages
+for mod_pkg in "cryptography:cryptography" "argon2:argon2-cffi" "pydantic_core:pydantic-core" "yaml:PyYAML"; do
+  mod="${mod_pkg%%:*}"
+  pkg="${mod_pkg##*:}"
+  if python -c "import ${mod}" 2>/dev/null; then
+    sed -i "/^${pkg}==/d" "${TMP_REQS}"
+  fi
+done
+
 pip install --prefer-binary -r "${TMP_REQS}"
 rm -f "${TMP_REQS}"
+
+# Verify cryptography + jwt load cleanly before running migrations/CLI
+python -c "import jwt, cryptography, argon2; print('Crypto stack OK')"
 
 echo "[5/6] Preparing .env if missing..."
 cd "${PROJECT_ROOT}"

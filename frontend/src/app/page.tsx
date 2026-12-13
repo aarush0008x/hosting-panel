@@ -42,7 +42,8 @@ const TARGETS = [
 ];
 
 export default function HomePage() {
-  const { brand, isAuthenticated } = useAuth();
+  const { brand, isAuthenticated, session } = useAuth();
+  const consoleHref = session?.active_organization.role_slug === "customer" ? "/cpanel" : "/whm";
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--surface-canvas)]">
@@ -59,7 +60,7 @@ export default function HomePage() {
               isolation, verifiable RBAC, and allowlisted server automation.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link href={isAuthenticated ? "/dashboard" : "/register"}>
+              <Link href={isAuthenticated ? consoleHref : "/register"}>
                 <Button size="lg">
                   {isAuthenticated ? "Open Console" : "Create Organization"}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />

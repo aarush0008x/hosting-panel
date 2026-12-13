@@ -30,8 +30,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useAuth, useToast } from "@/components/providers";
-import { useTheme } from "@/components/providers";
+import { useAuth, useTheme, useToast } from "@/components/providers";
 import { apiRequest } from "@/lib/api";
 import { Badge, Button, Skeleton, cn } from "@/components/ui/primitives";
 
@@ -42,25 +41,44 @@ interface NavItem {
   permission?: string;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/dashboard/servers", label: "Servers", icon: Server, permission: "servers:read" },
-  { href: "/dashboard/customers", label: "Customers", icon: UserCheck, permission: "customers:manage" },
-  { href: "/dashboard/resellers", label: "Resellers", icon: Store, permission: "resellers:manage" },
+const CPANEL_NAV_ITEMS: NavItem[] = [
+  { href: "/cpanel", label: "Website Panel Home", icon: LayoutDashboard },
   { href: "/dashboard/hosting", label: "Websites & Domains", icon: Globe, permission: "hosting:read" },
   { href: "/dashboard/files", label: "File Manager", icon: FolderOpen, permission: "files:manage" },
   { href: "/dashboard/databases", label: "Databases", icon: Database, permission: "databases:manage" },
-  { href: "/dashboard/dns", label: "DNS Zones", icon: Network, permission: "dns:manage" },
-  { href: "/dashboard/ssl", label: "SSL Certificates", icon: Lock, permission: "ssl:manage" },
-  { href: "/dashboard/email", label: "Email Hosting", icon: Mail, permission: "email:manage" },
-  { href: "/dashboard/backups", label: "Backups", icon: Archive, permission: "backups:manage" },
-  { href: "/dashboard/billing", label: "Billing & Plans", icon: CreditCard, permission: "billing:read" },
-  { href: "/dashboard/licensing", label: "Licensing", icon: KeyRound, permission: "licensing:manage" },
-  { href: "/dashboard/support", label: "Support", icon: LifeBuoy, permission: "support:manage" },
-  { href: "/dashboard/team", label: "Team & Org", icon: Users, permission: "users:read" },
+  { href: "/dashboard/dns", label: "DNS Zone Editor", icon: Network, permission: "dns:manage" },
+  { href: "/dashboard/ssl", label: "SSL / TLS", icon: Lock, permission: "ssl:manage" },
+  { href: "/dashboard/email", label: "Email & Forwarders", icon: Mail, permission: "email:manage" },
+  { href: "/dashboard/backups", label: "Backup & Restore", icon: Archive, permission: "backups:manage" },
+  { href: "/dashboard/billing", label: "Billing & Invoices", icon: CreditCard, permission: "billing:read" },
+  { href: "/dashboard/support", label: "Support Desk", icon: LifeBuoy, permission: "support:manage" },
+  { href: "/dashboard/settings", label: "Account & MFA", icon: Settings },
+];
+
+const WHM_NAV_ITEMS: NavItem[] = [
+  { href: "/whm", label: "WHM Home", icon: LayoutDashboard },
+  { href: "/dashboard/servers", label: "Server Fleet", icon: Server, permission: "servers:read" },
+  { href: "/dashboard/customers", label: "Customer Accounts", icon: UserCheck, permission: "customers:manage" },
+  { href: "/dashboard/resellers", label: "Reseller Center", icon: Store, permission: "resellers:manage" },
+  { href: "/dashboard/hosting", label: "Packages & Accounts", icon: Globe, permission: "hosting:read" },
+  { href: "/dashboard/team", label: "Team & Organization", icon: Users, permission: "users:read" },
   { href: "/dashboard/roles", label: "Roles & RBAC", icon: ShieldCheck, permission: "roles:read" },
   { href: "/dashboard/audit", label: "Audit Logs", icon: Activity, permission: "audit:read" },
+  { href: "/dashboard/billing", label: "Plans & Billing", icon: CreditCard, permission: "billing:read" },
+  { href: "/dashboard/licensing", label: "Licensing Server", icon: KeyRound, permission: "licensing:manage" },
+  { href: "/dashboard/support", label: "Support Queue", icon: LifeBuoy, permission: "support:manage" },
   { href: "/dashboard/settings", label: "Account & Security", icon: Settings },
+];
+
+const WHM_PATH_PREFIXES = [
+  "/whm",
+  "/dashboard/servers",
+  "/dashboard/customers",
+  "/dashboard/resellers",
+  "/dashboard/licensing",
+  "/dashboard/team",
+  "/dashboard/roles",
+  "/dashboard/audit",
 ];
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -71,6 +89,23 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { notify } = useToast();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [switchingOrg, setSwitchingOrg] = useState(false);
+
+  const canAccessWhm =
+    hasPermission("servers:read") ||
+    hasPermission("customers:manage") ||
+    hasPermission("resellers:manage") ||
+    hasPermission("platform:manage");
+
+  const inferredMode: "whm" | "cpanel" =
+    canAccessWhm && (WHM_PATH_PREFIXES.some((p) => pathname.startsWith(p)) || pathname === "/dashboard")
+      ? "whm"
+      : "cpanel";
+
+  const [panelMode, setPanelMode] = useState<"whm" | "cpanel">(inferredMode);
+
+  useEffect(() => {
+    setPanelMode(inferredMode);
+  }, [inferredMode]);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -94,7 +129,15 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const visibleNav = NAV_ITEMS.filter((item) => !item.permission || hasPermission(item.permission));
+  const activeMode = canAccessWhm ? panelMode : "cpanel";
+  const rawNav = activeMode === "whm" ? WHM_NAV_ITEMS : CPANEL_NAV_ITEMS;
+  const visibleNav = rawNav.filter((item) => !item.permission || hasPermission(item.permission));
+
+  const switchMode = (target: "whm" | "cpanel") => {
+    setPanelMode(target);
+    setMobileOpen(false);
+    router.push(target === "whm" ? "/whm" : "/cpanel");
+  };
 
   const handleSwitchOrg = async (organizationId: string) => {
     setSwitchingOrg(true);
@@ -120,13 +163,18 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between p-4">
-      <div className="space-y-6">
+      <div className="space-y-5">
         <div className="flex items-center justify-between px-2">
-          <Link href="/dashboard" className="flex items-center gap-2.5 text-[var(--text-primary)]">
+          <Link href={activeMode === "whm" ? "/whm" : "/cpanel"} className="flex items-center gap-2.5 text-[var(--text-primary)]">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)]">
               <Layers className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span className="text-sm font-semibold tracking-tight">{brand.productName}</span>
+            <div>
+              <span className="block text-sm font-semibold tracking-tight leading-tight">{brand.productName}</span>
+              <span className="block text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                {activeMode === "whm" ? "WHM Admin" : "Website Panel"}
+              </span>
+            </div>
           </Link>
           <button
             type="button"
@@ -137,6 +185,35 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <X className="h-4 w-4" />
           </button>
         </div>
+
+        {canAccessWhm && (
+          <div className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-1">
+            <button
+              type="button"
+              onClick={() => switchMode("whm")}
+              className={cn(
+                "rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                activeMode === "whm"
+                  ? "bg-[var(--surface-elevated)] text-[var(--text-primary)] shadow-2xs"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+              )}
+            >
+              WHM
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("cpanel")}
+              className={cn(
+                "rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                activeMode === "cpanel"
+                  ? "bg-[var(--surface-elevated)] text-[var(--text-primary)] shadow-2xs"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+              )}
+            >
+              cPanel
+            </button>
+          </div>
+        )}
 
         <div className="space-y-1.5 px-1">
           <label htmlFor="org-switcher" className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
@@ -160,11 +237,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
         <nav className="space-y-1" aria-label="Control panel navigation">
           {visibleNav.map((item) => {
-            const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
+            const active =
+              item.href === "/cpanel" || item.href === "/whm"
+                ? pathname === item.href
+                : pathname.startsWith(item.href);
             const Icon = item.icon;
             return (
               <Link
-                key={item.href}
+                key={`${activeMode}-${item.href}`}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
@@ -201,12 +281,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-[var(--surface-canvas)] flex">
-      {/* Desktop sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 border-r border-[var(--border-subtle)] bg-[var(--surface-canvas)]">
         <div className="sticky top-0 h-screen overflow-y-auto">{sidebarContent}</div>
       </aside>
 
-      {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="fixed inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
@@ -216,7 +294,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Main area */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)]/90 backdrop-blur-sm px-4 sm:px-6">
           <div className="flex items-center gap-3">
@@ -228,11 +305,23 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             >
               <Menu className="h-4 w-4" />
             </button>
-            <span className="text-xs font-medium text-[var(--text-muted)]">
+            <Badge tone={activeMode === "whm" ? "info" : "success"}>
+              {activeMode === "whm" ? "WHM · Server & Provider Panel" : "cPanel · Website Panel"}
+            </Badge>
+            <span className="hidden sm:inline text-xs font-medium text-[var(--text-muted)]">
               {session.active_organization.name}
             </span>
           </div>
           <div className="flex items-center gap-2">
+            {canAccessWhm && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => switchMode(activeMode === "whm" ? "cpanel" : "whm")}
+              >
+                {activeMode === "whm" ? "Open Website Panel" : "Open WHM Admin"}
+              </Button>
+            )}
             <button
               type="button"
               onClick={toggleTheme}

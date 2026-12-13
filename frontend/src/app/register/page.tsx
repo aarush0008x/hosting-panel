@@ -51,9 +51,9 @@ export default function RegisterPage() {
       await refreshAuth();
       notify("Organization created and signed in", "success");
       if (res.verification_token_preview) {
-        router.push(`/dashboard?verifyToken=${encodeURIComponent(res.verification_token_preview)}`);
+        router.push(`/cpanel?verifyToken=${encodeURIComponent(res.verification_token_preview)}`);
       } else {
-        router.push("/dashboard");
+        router.push("/cpanel");
       }
     } catch (err) {
       setServerError(err instanceof Error ? err.message : "Registration failed");

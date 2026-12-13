@@ -19,8 +19,9 @@ export function BrandMark() {
 }
 
 export function PublicHeader() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, session } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const consoleHref = session?.active_organization.role_slug === "customer" ? "/cpanel" : "/whm";
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)]/90 backdrop-blur-sm">
@@ -49,7 +50,7 @@ export function PublicHeader() {
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
           {!isLoading && isAuthenticated ? (
-            <Link href="/dashboard">
+            <Link href={consoleHref}>
               <Button size="sm">Open Console</Button>
             </Link>
           ) : (
