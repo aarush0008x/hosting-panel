@@ -16,7 +16,7 @@ if ! pkg update -y; then
 fi
 pkg upgrade -y
 
-echo "[2/6] Installing runtime and build dependencies..."
+echo "[2/6] Installing runtime and prebuilt Termux packages..."
 pkg install -y \
   python \
   python-pip \
@@ -26,6 +26,8 @@ pkg install -y \
   libffi \
   clang \
   make \
+  cmake \
+  ninja \
   pkg-config \
   rust \
   binutils \
@@ -34,8 +36,10 @@ pkg install -y \
   tmux \
   termux-services || true
 
-# Reuse prebuilt Termux Python cryptography if packaged by the repo
-pkg install -y python-cryptography || true
+# Install prebuilt Termux Python packages when available to avoid slow source builds on phone
+for pkg_name in python-cryptography python-argon2-cffi python-pydantic-core python-pyyaml; do
+  pkg install -y "${pkg_name}" || true
+done
 
 echo "[3/6] Initializing PostgreSQL data directory (if not already initialized)..."
 PGDATA="${PREFIX}/var/lib/postgresql"
@@ -50,12 +54,18 @@ if [ ! -d ".venv" ]; then
   python -m venv --system-site-packages .venv
 fi
 source .venv/bin/activate
-pip install --upgrade pip
+pip install --upgrade pip setuptools wheel
 
-# Android/Termux uses Bionic libc: strip Linux glibc-only psycopg[binary] extra and dev-only ruff
+# Android/Termux uses Bionic libc:
+# - replace psycopg[binary] with pure psycopg (no manylinux binary wheel on Android)
+# - replace uvicorn[standard] with uvicorn (avoids compiling uvloop/httptools/watchfiles)
+# - skip dev-only ruff linter on phone
 TMP_REQS="$(mktemp)"
-sed -e 's/^psycopg\[binary\]/psycopg/' -e '/^ruff==/d' requirements.txt > "${TMP_REQS}"
-pip install -r "${TMP_REQS}"
+sed -e 's/^psycopg\[binary\]/psycopg/' \
+    -e 's/^uvicorn\[standard\]/uvicorn/' \
+    -e '/^ruff==/d' \
+    requirements.txt > "${TMP_REQS}"
+pip install --prefer-binary -r "${TMP_REQS}"
 rm -f "${TMP_REQS}"
 
 echo "[5/6] Preparing .env if missing..."
